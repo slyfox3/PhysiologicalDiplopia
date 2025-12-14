@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Physiological Diplopia - Stereo View</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+        }
+
+        #controls-wrapper {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            height: 5vh;
+        }
+
+        #slider-container {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 3px 18px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            height: 5vh;
+            box-sizing: border-box;
+        }
+
+        #slider-container label {
+            color: white;
+            font-family: Arial, sans-serif;
+            font-size: 11px;
+        }
+
+        .slider-with-balls {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .ball-icon {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .nine-ball-icon {
+            background: linear-gradient(to bottom,
+                    #FFD700 0%, #FFD700 35%,
+                    #FFFFFF 35%, #FFFFFF 65%,
+                    #FFD700 65%, #FFD700 100%);
+            border: 1px solid #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .nine-ball-icon::before {
+            content: '9';
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 6px;
+            height: 6px;
+            background: #FFFFFF;
+            border: 1px solid #000;
+            border-radius: 50%;
+            font-family: Arial, sans-serif;
+            font-size: 5px;
+            font-weight: bold;
+            color: #000;
+        }
+
+        .cue-ball-icon {
+            background: #FFFAFA;
+            border: 1px solid #333;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cue-ball-icon::before {
+            content: '';
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            background: #CC0000;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        #position-slider {
+            width: 120px;
+            height: 12px;
+        }
+
+        #height-slider {
+            width: 90px;
+            height: 12px;
+        }
+
+        #depth-slider {
+            width: 90px;
+            height: 12px;
+        }
+
+        #dominance-slider {
+            width: 90px;
+            height: 12px;
+        }
+
+        #slider-value,
+        #height-value,
+        #depth-value {
+            color: white;
+            font-family: Arial, sans-serif;
+            min-width: 42px;
+            font-size: 11px;
+        }
+
+        #dominance-value {
+            color: white;
+            font-family: Arial, sans-serif;
+            min-width: 72px;
+            font-size: 10px;
+            line-height: 1.2;
+            text-align: left;
+        }
+
+        .percent-num {
+            display: inline-block;
+            width: 27px;
+            text-align: right;
+        }
+
+        #left-border {
+            position: absolute;
+            top: 5%;
+            left: 0;
+            width: 25%;
+            height: 95%;
+            box-sizing: border-box;
+            border: 2px solid white;
+            pointer-events: none;
+            visibility: hidden;
+        }
+
+        #right-border {
+            position: absolute;
+            top: 5%;
+            right: 0;
+            width: 25%;
+            height: 95%;
+            box-sizing: border-box;
+            border: 2px solid white;
+            pointer-events: none;
+            visibility: hidden;
+        }
+
+        #center-border {
+            position: absolute;
+            top: 5%;
+            left: 25%;
+            width: 50%;
+            height: 95%;
+            box-sizing: border-box;
+            border: 2px solid white;
+            pointer-events: none;
+            visibility: hidden;
+        }
+
+        #left-border.visible,
+        #right-border.visible,
+        #center-border.visible {
+            visibility: visible;
+        }
+
+        .view-label {
+            position: absolute;
+            color: white;
+            font-family: Arial, sans-serif;
+            font-size: 25px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 5px 10px;
+            border-radius: 4px;
+            pointer-events: none;
+            z-index: 50;
+            visibility: hidden;
+        }
+
+        .view-label.visible {
+            visibility: visible;
+        }
+
+        #label-center {
+            left: 50%;
+            transform: translateX(-50%);
+            cursor: pointer;
+            pointer-events: auto;
+            transition: background-color 0.2s, transform 0.2s;
+        }
+
+        #label-center:hover {
+            background: rgba(50, 50, 150, 0.9);
+            transform: translateX(-50%) scale(1.05);
+        }
+
+        #label-left {
+            left: 10px;
+        }
+
+        #label-right {
+            right: 10px;
+        }
+
+        #reset-button {
+            position: absolute;
+            top: 0;
+            right: 12px;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            border: 1px solid white;
+            padding: 3px 12px;
+            border-radius: 5px;
+            font-family: Arial, sans-serif;
+            font-size: 11px;
+            height: 5vh;
+            box-sizing: border-box;
+            cursor: pointer;
+        }
+
+        #reset-button:hover {
+            background: rgba(50, 50, 50, 0.9);
+        }
+
+        #shot-button {
+            background: rgba(0, 100, 0, 0.7);
+            color: white;
+            border: 1px solid white;
+            padding: 3px 20px;
+            border-radius: 5px;
+            font-family: Arial, sans-serif;
+            font-size: 13px;
+            height: 5vh;
+            box-sizing: border-box;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        #shot-button:hover {
+            background: rgba(0, 150, 0, 0.9);
+        }
+
+        #info-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: help;
+            position: relative;
+        }
+
+        #info-icon .icon-circle {
+            width: 28px;
+            height: 28px;
+            border: 1px solid white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: Georgia, serif;
+            font-size: 16px;
+            font-style: italic;
+            font-weight: bold;
+            color: white;
+            background: rgba(0, 100, 0, 0.7);
+            transition: background-color 0.2s, transform 0.2s;
+        }
+
+        #info-icon:hover .icon-circle {
+            background: rgba(0, 150, 0, 0.9);
+            transform: scale(1.1);
+        }
+
+        #info-icon .tooltip {
+            visibility: hidden;
+            opacity: 0;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 320px;
+            background: rgba(0, 0, 0, 0.95);
+            color: white;
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+            line-height: 1.5;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid white;
+            z-index: 200;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+
+        #info-icon:hover .tooltip {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .tooltip-title {
+            font-weight: bold;
+            font-size: 14px;
+            margin-bottom: 8px;
+            color: #90EE90;
+        }
+
+        .tooltip-section {
+            margin-bottom: 8px;
+        }
+
+        .tooltip-highlight {
+            color: #FFD700;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="controls-wrapper">
+        <div id="info-icon">
+            <div class="icon-circle">i</div>
+            <div class="tooltip">
+                <div class="tooltip-title">🎱 Physiological Diplopia in Pool</div>
+                <div class="tooltip-section">
+                    When aiming at a pool shot, if you focus intensely on the <span class="tooltip-highlight">ghost ball
+                        position</span> (where the cue ball needs to be when contacting the object ball), you may notice
+                    the cue ball appears as <span class="tooltip-highlight">two overlapping images</span> — this is
+                    called
+                    <em>voluntary physiological diplopia</em>. This double vision is completely normal and indicates
+                    your eyes are correctly converging on the target.
+                </div>
+                <div class="tooltip-section">
+                    <span class="tooltip-highlight">Laser Guided Drop:</span> This technique, explained by
+                    <a href="https://www.youtube.com/watch?v=0Ay9OXnbzsM&t=110s" target="_blank"
+                        style="color: #87CEEB; text-decoration: underline;">Dr. Dave in his YouTube video</a>,
+                    involves dropping your head straight down into the shooting stance while maintaining focus on the
+                    ghost ball.
+                    Click "Get down on the shot" to see this in action — notice how the peripheral view floats up
+                    vertically while your point of focus stays locked. Practice with two permanent markers to train your
+                    body
+                    mechanics (knees, hips, shoulders) to achieve this precise head motion.
+                </div>
+            </div>
+        </div>
+        <div id="slider-container">
+            <label for="position-slider">Focus Depth:</label>
+            <div class="slider-with-balls">
+                <div class="ball-icon nine-ball-icon" title="9 Ball (Far)"></div>
+                <input type="range" id="position-slider" min="0" max="100" value="0">
+                <div class="ball-icon cue-ball-icon" title="Cue Ball (Near)"></div>
+            </div>
+            <span id="slider-value">0.00m</span>
+            <span style="margin-left: 20px;"></span>
+            <label for="height-slider">Camera Height:</label>
+            <input type="range" id="height-slider" min="5" max="120" value="20">
+            <span id="height-value">20cm</span>
+            <span style="margin-left: 20px;"></span>
+            <label for="depth-slider">Camera Depth:</label>
+            <input type="range" id="depth-slider" min="10" max="200" value="100">
+            <span id="depth-value">100cm</span>
+            <span style="margin-left: 20px;"></span>
+            <label for="dominance-slider">Eye Dominance:</label>
+            <input type="range" id="dominance-slider" min="0" max="100" value="50">
+            <span id="dominance-value"><span id="dominance-left"><span class="percent-num">50%</span>
+                    Left</span><br><span id="dominance-right"><span class="percent-num">50%</span> Right</span></span>
+        </div>
+        <button id="shot-button">Get down on the shot</button>
+    </div>
+    <div id="left-border"></div>
+    <div id="right-border"></div>
+    <div id="center-border"></div>
+    <div id="label-center" class="view-label"
+        onclick="window.open('https://en.wikipedia.org/wiki/Diplopia#Voluntary', '_blank')"
+        title="Click to learn more on Wikipedia">Physiological Diplopia</div>
+    <div id="label-left" class="view-label">Left Eye</div>
+    <div id="label-right" class="view-label">Right Eye</div>
+    <button id="reset-button">Reset Camera</button>
+    <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+    <script>
+        // Create scene
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x1a1a2e);
+
+        // Interpupillary distance (typical human eye separation ~63mm = 0.063 units scaled up for visibility)
+        const eyeSeparation = 0.063;
+
+        // Calculate initial dimensions for the new horizontal layout
+        const initialWidth = window.innerWidth;
+        const initialHeight = window.innerHeight;
+        const initialContentHeight = initialHeight * 0.95; // 95% for content
+        const initialLeftPanelWidth = initialWidth * 0.25;  // 25% for side panels
+        const initialCenterPanelWidth = initialWidth * 0.50; // 50% for center
+
+        // Create left eye camera (50 degree FOV for natural human-like perspective)
+        // Aspect ratio for 25% width side panels
+        const leftCamera = new THREE.PerspectiveCamera(
+            50,
+            initialLeftPanelWidth / initialContentHeight,
+            0.01,
+            1000
+        );
+
+        // Create right eye camera (same aspect ratio as left)
+        const rightCamera = new THREE.PerspectiveCamera(
+            50,
+            initialLeftPanelWidth / initialContentHeight,
+            0.01,
+            1000
+        );
+
+        // Create overlay cameras for center panel rendering (50% width aspect ratio)
+        const overlayCameraLeft = new THREE.PerspectiveCamera(
+            60,
+            initialCenterPanelWidth / initialContentHeight,
+            0.01,
+            1000
+        );
+
+        const overlayCameraRight = new THREE.PerspectiveCamera(
+            60,
+            initialCenterPanelWidth / initialContentHeight,
+            0.01,
+            1000
+        );
+
+        // Create renderer with scissor test enabled
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setScissorTest(true);
+        renderer.autoClear = false;
+        document.body.appendChild(renderer.domElement);
+
+        // Create render targets for overlay blending
+        const renderTargetLeft = new THREE.WebGLRenderTarget(
+            window.innerWidth / 2,
+            window.innerHeight / 2
+        );
+        const renderTargetRight = new THREE.WebGLRenderTarget(
+            window.innerWidth / 2,
+            window.innerHeight / 2
+        );
+
+        // Create overlay scene with two quads
+        const overlayScene = new THREE.Scene();
+        const overlayCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+        // Create materials for the overlay quads
+        const overlayMaterialLeft = new THREE.MeshBasicMaterial({
+            map: renderTargetLeft.texture,
+            transparent: true,
+            opacity: 0.5
+        });
+        const overlayMaterialRight = new THREE.MeshBasicMaterial({
+            map: renderTargetRight.texture,
+            transparent: true,
+            opacity: 0.5
+        });
+
+        // Create full-screen quads for overlay
+        const overlayGeometry = new THREE.PlaneGeometry(2, 2);
+        const overlayQuadLeft = new THREE.Mesh(overlayGeometry, overlayMaterialLeft);
+        const overlayQuadRight = new THREE.Mesh(overlayGeometry, overlayMaterialRight);
+        overlayScene.add(overlayQuadLeft);
+        overlayScene.add(overlayQuadRight);
+
+        // Create table surface with Simonis tournament blue color (lying flat, horizontal in 3D space)
+        const tableWidth = 4;
+        const tableDepth = 2;
+        const geometry = new THREE.PlaneGeometry(tableWidth, tableDepth);
+        const material = new THREE.MeshBasicMaterial({
+            color: 0x3a75c4, // Simonis tournament blue
+            side: THREE.DoubleSide
+        });
+        const table = new THREE.Mesh(geometry, material);
+        table.rotation.x = -Math.PI / 2; // Rotate to lie flat (horizontal)
+        scene.add(table);
+
+        // Create light green line running from near side to far side (along Z-axis)
+        const lineGeometry = new THREE.BufferGeometry();
+        const lineVertices = new Float32Array([
+            0, 0.001, -tableDepth / 2,  // Far end
+            0, 0.001, tableDepth / 2    // Near end
+        ]);
+        lineGeometry.setAttribute('position', new THREE.BufferAttribute(lineVertices, 3));
+        const lineMaterial = new THREE.LineBasicMaterial({ color: 0x90EE90 });
+        const line = new THREE.Line(lineGeometry, lineMaterial);
+        scene.add(line);
+
+        // Ball positions for reference (defined early for use in redX initialization)
+        const nineBallZ = -tableDepth / 2; // 9 ball at far edge
+        const cueBallZ = -tableDepth / 2 + 1.2; // Cue ball 1.2m from far edge
+        const middleBallZ = (nineBallZ + cueBallZ) / 2; // Middle point between balls
+
+        // Create red X marker on the green line (using thin rectangles for thickness)
+        // Base size at reference distance (1.5m slider position = 0.5m from camera)
+        const baseXSize = 0.02;
+        const baseXThickness = 0.02; // 20mm thickness for better visibility
+        const referenceDistance = 0.5; // Distance from camera when slider is at 1.5m
+
+        // Create a group to hold both parts of the X
+        const redX = new THREE.Group();
+
+        // First diagonal line of X (from -x,-z to +x,+z)
+        const xLine1Geometry = new THREE.PlaneGeometry(1, 0.2); // Unit size, will be scaled
+        const xMaterial = new THREE.MeshBasicMaterial({ color: 0xFF0000, side: THREE.DoubleSide });
+        const xLine1 = new THREE.Mesh(xLine1Geometry, xMaterial);
+        xLine1.rotation.x = -Math.PI / 2; // Lie flat
+        xLine1.rotation.z = Math.PI / 4; // Rotate 45 degrees
+        xLine1.position.y = 0.002;
+        redX.add(xLine1);
+
+        // Second diagonal line of X (from -x,+z to +x,-z)
+        const xLine2Geometry = new THREE.PlaneGeometry(1, 0.2); // Unit size, will be scaled
+        const xLine2 = new THREE.Mesh(xLine2Geometry, xMaterial);
+        xLine2.rotation.x = -Math.PI / 2; // Lie flat
+        xLine2.rotation.z = -Math.PI / 4; // Rotate -45 degrees
+        xLine2.position.y = 0.002;
+        redX.add(xLine2);
+
+        redX.position.z = nineBallZ; // Default to 9 ball position
+        scene.add(redX);
+
+        // Function to update red X size based on actual distance from camera
+        function updateRedXSize() {
+            // Calculate actual distance from camera center to the X
+            const dx = cameraCenter.x - redX.position.x;
+            const dy = cameraCenter.y - redX.position.y;
+            const dz = cameraCenter.z - redX.position.z;
+            const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+            // Scale factor: bigger when further away (prevent division by zero)
+            const scaleFactor = Math.max(0.1, distance / referenceDistance);
+
+            const currentXSize = baseXSize * scaleFactor;
+            const currentXThickness = baseXThickness * scaleFactor;
+
+            // Update the geometry scales
+            const lineLength = Math.sqrt(2) * currentXSize * 2;
+            xLine1.scale.set(lineLength, currentXThickness, 1);
+            xLine2.scale.set(lineLength, currentXThickness, 1);
+        }
+
+        // Slider control for red X position
+        const slider = document.getElementById('position-slider');
+        const sliderValue = document.getElementById('slider-value');
+
+        // Function to update slider max based on camera position
+        function updateSliderRange() {
+            // Red X must be at least 10cm in front of camera
+            const minDistanceFromCamera = 0.1; // 10cm
+            const maxZForRedX = cameraCenter.z - minDistanceFromCamera;
+
+            // Cap range by ball positions: 9 ball (far) to cue ball (near)
+            // Far edge is nineBallZ, near edge is cueBallZ
+            const farEdgeZ = nineBallZ;
+            const nearEdgeZ = cueBallZ;
+            const totalRange = nearEdgeZ - farEdgeZ; // Distance between balls
+
+            // Clamp maxZ to be within the ball bounds and camera distance
+            const clampedMaxZ = Math.min(maxZForRedX, nearEdgeZ);
+
+            // Convert Z position to slider percentage (0 = 9 ball, 100 = cue ball)
+            const maxSliderValue = ((clampedMaxZ - farEdgeZ) / totalRange) * 100;
+
+            // Update slider max (ensure it's at least 0)
+            slider.max = Math.max(0, Math.min(100, maxSliderValue));
+
+            // If current slider value exceeds new max, clamp it
+            if (parseFloat(slider.value) > parseFloat(slider.max)) {
+                slider.value = slider.max;
+                const value = parseFloat(slider.value) / 100;
+                const zPos = farEdgeZ + value * totalRange;
+                redX.position.z = zPos;
+                sliderValue.textContent = (value * totalRange).toFixed(2) + 'm';
+            }
+        }
+
+        slider.addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value) / 100; // 0 to 1
+            const totalRange = cueBallZ - nineBallZ; // Distance between balls
+            const zPos = nineBallZ + value * totalRange; // 9 ball to cue ball
+            redX.position.z = zPos;
+            sliderValue.textContent = (value * totalRange).toFixed(2) + 'm';
+        });
+
+        // LookAt height is fixed at 50% of camera height
+        const lookAtHeightPercent = 0.5;
+
+        // Camera height slider control
+        const heightSlider = document.getElementById('height-slider');
+        const heightValue = document.getElementById('height-value');
+
+        heightSlider.addEventListener('input', (e) => {
+            const heightCm = parseFloat(e.target.value);
+            cameraCenter.y = heightCm / 100; // Convert cm to meters
+            heightValue.textContent = heightCm + 'cm';
+            updateCameraPositions();
+        });
+
+        // Camera depth slider control
+        const depthSlider = document.getElementById('depth-slider');
+        const depthValue = document.getElementById('depth-value');
+
+        // Camera depth limits (distance behind cue ball)
+        const minCameraDepth = 0.1;  // 10cm behind cue ball
+        const maxCameraDepth = 2.0;  // 2m behind cue ball
+
+        depthSlider.addEventListener('input', (e) => {
+            const depthCm = parseFloat(e.target.value);
+            cameraCenter.z = cueBallZ + (depthCm / 100); // Convert cm to meters, position behind cue ball
+            depthValue.textContent = depthCm + 'cm';
+            updateCameraPositions();
+        });
+
+        // Eye dominance slider control
+        const dominanceSlider = document.getElementById('dominance-slider');
+        const dominanceValue = document.getElementById('dominance-value');
+
+        dominanceSlider.addEventListener('input', (e) => {
+            const dominance = parseFloat(e.target.value); // 0 = 100% left, 100 = 100% right
+            const leftOpacity = (100 - dominance) / 100;
+            const rightOpacity = dominance / 100;
+
+            overlayMaterialLeft.opacity = leftOpacity;
+            overlayMaterialRight.opacity = rightOpacity;
+
+            const leftPercent = Math.round(100 - dominance);
+            const rightPercent = Math.round(dominance);
+            document.getElementById('dominance-left').innerHTML = '<span class="percent-num">' + leftPercent + '%</span> Left';
+            document.getElementById('dominance-right').innerHTML = '<span class="percent-num">' + rightPercent + '%</span> Right';
+        });
+
+        // Create vertical cylinders with different heights (standing up)
+        // Positioned at ball depths
+        const cylinderRadius = 0.005; // 1cm diameter = 0.5cm radius
+
+        // Far cylinder - dark gray, 60cm tall, at 9 ball depth, 2x diameter
+        const farCylinderHeight = 0.6;
+        const farCylinderGeometry = new THREE.CylinderGeometry(cylinderRadius * 2, cylinderRadius * 2, farCylinderHeight, 32);
+        const farCylinderMaterial = new THREE.MeshBasicMaterial({ color: 0x404040 });
+        const farCylinder = new THREE.Mesh(farCylinderGeometry, farCylinderMaterial);
+        farCylinder.position.set(0, farCylinderHeight / 2, nineBallZ);
+        scene.add(farCylinder);
+
+        // Near cylinder - light gray, 20cm tall, at cue ball depth, half diameter
+        const nearCylinderHeight = 0.2;
+        const nearCylinderGeometry = new THREE.CylinderGeometry(cylinderRadius * 0.5, cylinderRadius * 0.5, nearCylinderHeight, 32);
+        const nearCylinderMaterial = new THREE.MeshBasicMaterial({ color: 0xC0C0C0 });
+        const nearCylinder = new THREE.Mesh(nearCylinderGeometry, nearCylinderMaterial);
+        nearCylinder.position.set(0, nearCylinderHeight / 2, cueBallZ);
+        scene.add(nearCylinder);
+
+        // Pool ball parameters (57.15mm diameter)
+        const ballRadius = 0.028575; // 57.15mm / 2
+
+        // Create 9 ball texture using canvas
+        const nineBallCanvas = document.createElement('canvas');
+        nineBallCanvas.width = 512;
+        nineBallCanvas.height = 256;
+        const nineCtx = nineBallCanvas.getContext('2d');
+
+        // Fill with yellow
+        nineCtx.fillStyle = '#FFD700';
+        nineCtx.fillRect(0, 0, 512, 256);
+
+        // Draw white stripe band in the middle (equator region)
+        nineCtx.fillStyle = '#FFFFFF';
+        nineCtx.fillRect(0, 90, 512, 76); // Horizontal stripe
+
+        // Draw white circles for number spots on left and right sides
+        const spotRadius = 32; // pixels
+        nineCtx.beginPath();
+        nineCtx.arc(128, 128, spotRadius, 0, Math.PI * 2); // Left spot
+        nineCtx.fill();
+        nineCtx.beginPath();
+        nineCtx.arc(384, 128, spotRadius, 0, Math.PI * 2); // Right spot
+        nineCtx.fill();
+
+        // Draw black rings around the white circles
+        nineCtx.strokeStyle = '#000000';
+        nineCtx.lineWidth = 4;
+        nineCtx.beginPath();
+        nineCtx.arc(128, 128, spotRadius, 0, Math.PI * 2); // Left ring
+        nineCtx.stroke();
+        nineCtx.beginPath();
+        nineCtx.arc(384, 128, spotRadius, 0, Math.PI * 2); // Right ring
+        nineCtx.stroke();
+
+        // Draw "9" on the spots
+        nineCtx.fillStyle = '#000000';
+        nineCtx.font = 'bold 42px Arial';
+        nineCtx.textAlign = 'center';
+        nineCtx.textBaseline = 'middle';
+        nineCtx.fillText('9', 128, 128);
+        nineCtx.fillText('9', 384, 128);
+
+        const nineBallTexture = new THREE.CanvasTexture(nineBallCanvas);
+        const nineBallGeometry = new THREE.SphereGeometry(ballRadius, 32, 32);
+        const nineBallMaterial = new THREE.MeshBasicMaterial({ map: nineBallTexture });
+        const nineBall = new THREE.Mesh(nineBallGeometry, nineBallMaterial);
+        nineBall.position.set(0, ballRadius, -tableDepth / 2); // On the green line at far edge
+        nineBall.rotation.y = - Math.PI / 8; // Rotate to show stripe
+        scene.add(nineBall);
+
+        // Create measle cue ball texture using canvas
+        const cueBallCanvas = document.createElement('canvas');
+        cueBallCanvas.width = 512;
+        cueBallCanvas.height = 256;
+        const cueCtx = cueBallCanvas.getContext('2d');
+
+        // Fill with off-white
+        cueCtx.fillStyle = '#FFFAFA';
+        cueCtx.fillRect(0, 0, 512, 256);
+
+        // Draw red measle dots in a pattern
+        cueCtx.fillStyle = '#CC0000';
+        const dotPositions = [
+            [64, 64], [192, 64], [320, 64], [448, 64],
+            [128, 128], [256, 128], [384, 128],
+            [64, 192], [192, 192], [320, 192], [448, 192]
+        ];
+        dotPositions.forEach(([x, y]) => {
+            cueCtx.beginPath();
+            cueCtx.arc(x, y, 18, 0, Math.PI * 2);
+            cueCtx.fill();
+        });
+
+        const cueBallTexture = new THREE.CanvasTexture(cueBallCanvas);
+        const cueBallGeometry = new THREE.SphereGeometry(ballRadius, 32, 32);
+        const cueBallMaterial = new THREE.MeshBasicMaterial({ map: cueBallTexture });
+        const cueBall = new THREE.Mesh(cueBallGeometry, cueBallMaterial);
+        cueBall.position.set(0, ballRadius, -tableDepth / 2 + 1.2); // On the green line, 1.2m from far edge
+        scene.add(cueBall);
+
+        // Default camera position: end pose of "Get down on the shot"
+        // 20cm height, 100cm depth, focus at 9 ball (0m)
+        const defaultCameraCenter = { x: 0, y: 0.2, z: cueBallZ + 1.0 };
+        const defaultCameraRotation = { yaw: 0, pitch: 0 };
+
+        // Camera height limits (in meters)
+        const minCameraHeight = 0.05; // 5cm
+        const maxCameraHeight = 1.2;  // 120cm
+
+        // Custom mouse controls - simplified
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+        let cameraCenter = { ...defaultCameraCenter };
+        let cameraRotation = { ...defaultCameraRotation }; // Keep for compatibility but won't change
+
+        // Reset camera to default position (end pose of "Get down on the shot")
+        function resetCamera() {
+            cameraCenter = { ...defaultCameraCenter };
+
+            // Sync height slider with default camera position (20cm)
+            const heightCm = Math.round(defaultCameraCenter.y * 100);
+            heightSlider.value = heightCm;
+            heightValue.textContent = heightCm + 'cm';
+
+            // Sync depth slider with default camera position (100cm)
+            const depthCm = Math.round((defaultCameraCenter.z - cueBallZ) * 100);
+            depthSlider.value = depthCm;
+            depthValue.textContent = depthCm + 'cm';
+
+            // Set focus depth to 0m (at 9 ball)
+            slider.value = 0;
+            redX.position.z = nineBallZ;
+            sliderValue.textContent = '0.00m';
+
+            updateCameraPositions();
+        }
+
+        // Reset button event listener
+        document.getElementById('reset-button').addEventListener('click', resetCamera);
+
+        // "Get down on the shot" animation
+        let shotAnimationId = null;
+        let isAnimating = false;
+
+        function stopShotAnimation() {
+            if (shotAnimationId) {
+                cancelAnimationFrame(shotAnimationId);
+                shotAnimationId = null;
+            }
+            isAnimating = false;
+            document.removeEventListener('mousedown', stopShotAnimation);
+        }
+
+        function startShotAnimation() {
+            if (isAnimating) {
+                stopShotAnimation();
+                return;
+            }
+
+            // Set initial values: depth 100cm, focus depth 0m, height 100cm
+            cameraCenter.z = cueBallZ + 1.0; // 100cm behind cue ball
+            cameraCenter.y = 1.0; // 100cm height
+
+            // Set focus depth to 0m (at 9 ball)
+            slider.value = 0;
+            redX.position.z = nineBallZ;
+            sliderValue.textContent = '0.00m';
+
+            // Sync depth slider
+            depthSlider.value = 100;
+            depthValue.textContent = '100cm';
+
+            // Sync height slider
+            heightSlider.value = 100;
+            heightValue.textContent = '100cm';
+
+            updateCameraPositions();
+
+            isAnimating = true;
+
+            // Add click listener to stop animation
+            setTimeout(() => {
+                document.addEventListener('mousedown', stopShotAnimation);
+            }, 100);
+
+            const startHeight = 0.8; // 80cm
+            const endHeight = 0.2; // 20cm
+            const animationDuration = 1500; // 2 seconds
+            const startTime = performance.now();
+
+            function animateShot(currentTime) {
+                if (!isAnimating) return;
+
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / animationDuration, 1);
+
+                // Smooth easing (ease-in-out)
+                const easedProgress = progress < 0.5
+                    ? 2 * progress * progress
+                    : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+
+                // Interpolate height
+                const currentHeight = startHeight + (endHeight - startHeight) * easedProgress;
+                cameraCenter.y = currentHeight;
+
+                // Update height slider
+                const heightCm = Math.round(currentHeight * 100);
+                heightSlider.value = heightCm;
+                heightValue.textContent = heightCm + 'cm';
+
+                updateCameraPositions();
+
+                if (progress < 1) {
+                    shotAnimationId = requestAnimationFrame(animateShot);
+                } else {
+                    stopShotAnimation();
+                }
+            }
+
+            shotAnimationId = requestAnimationFrame(animateShot);
+        }
+
+        document.getElementById('shot-button').addEventListener('click', startShotAnimation);
+
+        function updateCameraPositions() {
+            // Position left camera (half eye separation to the left)
+            leftCamera.position.x = cameraCenter.x - (eyeSeparation / 2);
+            leftCamera.position.y = cameraCenter.y;
+            leftCamera.position.z = cameraCenter.z;
+
+            // Position right camera (half eye separation to the right)
+            rightCamera.position.x = cameraCenter.x + (eyeSeparation / 2);
+            rightCamera.position.y = cameraCenter.y;
+            rightCamera.position.z = cameraCenter.z;
+
+            // Both cameras independently rotate to aim at lookAtHeightPercent of camera height above the red X
+            const lookAtY = redX.position.y + (cameraCenter.y * lookAtHeightPercent);
+            leftCamera.lookAt(redX.position.x, lookAtY, redX.position.z);
+            rightCamera.lookAt(redX.position.x, lookAtY, redX.position.z);
+
+            // Sync overlay cameras with main cameras (same position and orientation)
+            overlayCameraLeft.position.copy(leftCamera.position);
+            overlayCameraLeft.quaternion.copy(leftCamera.quaternion);
+            overlayCameraRight.position.copy(rightCamera.position);
+            overlayCameraRight.quaternion.copy(rightCamera.quaternion);
+        }
+
+        // Initialize camera positions
+        updateCameraPositions();
+
+        renderer.domElement.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            previousMousePosition = { x: e.clientX, y: e.clientY };
+        });
+
+        renderer.domElement.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+
+            const deltaX = e.clientX - previousMousePosition.x;
+            const deltaY = e.clientY - previousMousePosition.y;
+
+            // Left button drag: shift camera on vertical plane (X and Y only)
+            // Reversed direction for natural feel
+            cameraCenter.x += deltaX * 0.0003;
+            cameraCenter.y += deltaY * 0.0003;
+
+            // Clamp camera X position so eyes don't cross the green line (X=0)
+            // Left eye at X = cameraCenter.x - eyeSeparation/2 must be <= 0
+            // Right eye at X = cameraCenter.x + eyeSeparation/2 must be >= 0
+            // This means cameraCenter.x must be between -eyeSeparation/2 and +eyeSeparation/2
+            const minX = -eyeSeparation / 2;
+            const maxX = eyeSeparation / 2;
+            cameraCenter.x = Math.max(minX, Math.min(maxX, cameraCenter.x));
+
+            // Clamp camera Y position to height slider limits
+            cameraCenter.y = Math.max(minCameraHeight, Math.min(maxCameraHeight, cameraCenter.y));
+
+            // Sync height slider with camera position
+            const heightCm = Math.round(cameraCenter.y * 100);
+            heightSlider.value = heightCm;
+            heightValue.textContent = heightCm + 'cm';
+
+            updateCameraPositions();
+            previousMousePosition = { x: e.clientX, y: e.clientY };
+        });
+
+        renderer.domElement.addEventListener('mouseup', () => {
+            isDragging = false;
+        });
+
+        renderer.domElement.addEventListener('mouseleave', () => {
+            isDragging = false;
+        });
+
+        renderer.domElement.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            // Scroll: move camera forward/backward (depth only, along Z axis)
+            const moveSpeed = e.deltaY * 0.005;
+            cameraCenter.z -= moveSpeed;
+
+            // Clamp camera Z position to depth slider limits
+            const minZ = cueBallZ + minCameraDepth;
+            const maxZ = cueBallZ + maxCameraDepth;
+            cameraCenter.z = Math.max(minZ, Math.min(maxZ, cameraCenter.z));
+
+            // Sync depth slider with camera position
+            const depthCm = Math.round((cameraCenter.z - cueBallZ) * 100);
+            depthSlider.value = depthCm;
+            depthValue.textContent = depthCm + 'cm';
+
+            updateCameraPositions();
+        }, { passive: false });
+
+        // Prevent context menu on right click
+        renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        // Update border and label positions
+        const leftBorder = document.getElementById('left-border');
+        const rightBorder = document.getElementById('right-border');
+        const centerBorder = document.getElementById('center-border');
+        const labelCenter = document.getElementById('label-center');
+        const labelLeft = document.getElementById('label-left');
+        const labelRight = document.getElementById('label-right');
+
+        function updateBorders() {
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            const controlsHeight = height * 0.05; // Top 5% for controls
+            const contentHeight = height * 0.95;  // Remaining 95%
+            const leftPanelWidth = width * 0.25;  // 25% for left eye
+            const centerPanelWidth = width * 0.50; // 50% for diplopia
+            const rightPanelWidth = width * 0.25; // 25% for right eye
+
+            // Update label positions
+            labelCenter.style.top = (controlsHeight + 10) + 'px';
+            labelLeft.style.top = (controlsHeight + 10) + 'px';
+            labelRight.style.top = (controlsHeight + 10) + 'px';
+        }
+
+        updateBorders();
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            const controlsHeight = height * 0.05; // Top 5%
+            const contentHeight = height * 0.95;  // Remaining 95%
+            const leftPanelWidth = width * 0.25;  // 25% for left eye
+            const centerPanelWidth = width * 0.50; // 50% for diplopia
+            const rightPanelWidth = width * 0.25; // 25% for right eye
+
+            // Update side panel cameras (25% width)
+            leftCamera.aspect = leftPanelWidth / contentHeight;
+            leftCamera.updateProjectionMatrix();
+            rightCamera.aspect = rightPanelWidth / contentHeight;
+            rightCamera.updateProjectionMatrix();
+
+            // Update overlay cameras (50% width for center panel)
+            overlayCameraLeft.aspect = centerPanelWidth / contentHeight;
+            overlayCameraLeft.updateProjectionMatrix();
+            overlayCameraRight.aspect = centerPanelWidth / contentHeight;
+            overlayCameraRight.updateProjectionMatrix();
+
+            renderer.setSize(width, height);
+
+            // Update render targets size
+            renderTargetLeft.setSize(centerPanelWidth, contentHeight);
+            renderTargetRight.setSize(centerPanelWidth, contentHeight);
+
+            updateBorders();
+        });
+
+        // Track if first frame has been rendered
+        let firstFrameRendered = false;
+
+        // Function to show UI elements after first render
+        function showUIElements() {
+            if (!firstFrameRendered) {
+                firstFrameRendered = true;
+                // Show labels
+                labelCenter.classList.add('visible');
+                labelLeft.classList.add('visible');
+                labelRight.classList.add('visible');
+                // Show borders
+                leftBorder.classList.add('visible');
+                rightBorder.classList.add('visible');
+                centerBorder.classList.add('visible');
+            }
+        }
+
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Update red X size based on current camera position
+            updateRedXSize();
+
+            // Update slider range based on camera position
+            updateSliderRange();
+
+            // Update camera orientations to always aim at red X
+            updateCameraPositions();
+
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            const controlsHeight = height * 0.05; // Top 5%
+            const contentHeight = height * 0.95;  // Remaining 95%
+            const leftPanelWidth = width * 0.25;  // 25% for left eye
+            const centerPanelWidth = width * 0.50; // 50% for diplopia
+            const rightPanelWidth = width * 0.25; // 25% for right eye
+
+            // Clear the entire canvas
+            renderer.setScissorTest(true);
+            renderer.setScissor(0, 0, width, height);
+            renderer.setViewport(0, 0, width, height);
+            renderer.clear();
+
+            // Hide red X for center overlay rendering
+            redX.visible = false;
+
+            // Render left eye to render target (for center overlay) using overlay camera
+            renderer.setRenderTarget(renderTargetLeft);
+            renderer.clear();
+            renderer.render(scene, overlayCameraLeft);
+
+            // Render right eye to render target (for center overlay) using overlay camera
+            renderer.setRenderTarget(renderTargetRight);
+            renderer.clear();
+            renderer.render(scene, overlayCameraRight);
+
+            // Show red X again for side panel rendering
+            redX.visible = true;
+
+            // Switch back to screen
+            renderer.setRenderTarget(null);
+
+            // Render left eye view (left panel - 25% width)
+            renderer.setViewport(0, 0, leftPanelWidth, contentHeight);
+            renderer.setScissor(0, 0, leftPanelWidth, contentHeight);
+            renderer.render(scene, leftCamera);
+
+            // Render right eye view (right panel - 25% width)
+            renderer.setViewport(width - rightPanelWidth, 0, rightPanelWidth, contentHeight);
+            renderer.setScissor(width - rightPanelWidth, 0, rightPanelWidth, contentHeight);
+            renderer.render(scene, rightCamera);
+
+            // Render overlay in center (center panel - 50% width)
+            renderer.setViewport(leftPanelWidth, 0, centerPanelWidth, contentHeight);
+            renderer.setScissor(leftPanelWidth, 0, centerPanelWidth, contentHeight);
+            renderer.render(overlayScene, overlayCamera);
+
+            // Show UI elements after first frame is rendered
+            showUIElements();
+        }
+
+        animate();
+    </script>
+</body>
+
+</html>
